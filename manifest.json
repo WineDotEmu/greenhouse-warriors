@@ -1,0 +1,11 @@
+{
+  "name": "Leaf It To Me",
+  "short_name": "Leaf It",
+  "description": "A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef6e6",
+  "theme_color": "#2f7d32",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
