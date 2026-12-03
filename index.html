@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2f7d32">
-<meta name="description" content="A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck, argue with Nev next door.">
-<title>Leaf It To Me</title>
+<meta name="description" content="A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck, and wage war on Nev next door.">
+<title>Greenhouse Warriors</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -47,8 +47,12 @@ h2 small{color:var(--mute);font-weight:normal}
 .up div{flex:1}
 .up small{display:block;color:var(--mute)}
 .up button{min-width:92px}
-footer{text-align:center;padding-bottom:24px}
-footer button{color:var(--mute);font-size:13px}
+#newgame{background:none;color:#fff;border-color:#fff8;font-size:13px;padding:4px 8px}
+#setup.open{position:fixed;inset:0;z-index:10;border:0;border-radius:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--bg)}
+#setup.open h2{text-align:center;font-size:22px}
+#setup.open h2 small{display:block;font-size:13px;margin-top:4px}
+#setup.open .pick{flex-wrap:wrap;justify-content:center;overflow:visible}
+#setup.open .pick button{width:150px;padding:12px 8px}
 
 /* ---- 3D garden: plain CSS 3D transforms, no WebGL, cheap on old machines ---- */
 #garden{padding:0;overflow:hidden}
@@ -74,7 +78,7 @@ footer button{color:var(--mute);font-size:13px}
 #wtruck{font-size:44px;transition:top 1.2s ease-in,opacity 1.2s}
 #world.away #wtruck{top:-60px!important;opacity:0}
 #nev{font-size:40px}
-#nev.mad::after{content:'💢';position:absolute;top:-18px;right:-14px;font-size:22px}
+#world .mad::after{content:'💢';position:absolute;top:-18px;right:-14px;font-size:22px}
 #fx{font-size:34px;opacity:0}
 #fx.pop{animation:pop 1.4s ease-out}
 @keyframes pop{0%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-50px}}
@@ -85,12 +89,20 @@ footer button{color:var(--mute);font-size:13px}
 #event p{margin:0 0 6px;font-size:13px}
 #evbtns{display:flex;gap:6px;flex-wrap:wrap}
 #evbtns button{flex:1 1 0;padding:4px;font-size:12px}
+#gauge{height:10px;margin:0 0 6px}
+#gauge i{background:#e53935}
+#scene::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 50px 14px #f00c;opacity:0}
+#scene.fight::after{animation:glow .5s infinite alternate}
+@keyframes glow{from{opacity:.35}to{opacity:1}}
+#scene.fight .mad{animation:shake .25s infinite;filter:sepia(1) saturate(5) hue-rotate(-35deg)}
+@keyframes shake{0%,100%{margin-left:-4px}50%{margin-left:4px}}
+#scene.fight #evbtns button{font-size:16px;padding:14px 4px}
 </style>
 </head>
 <body>
 <header>
-  <h1>🌱 Leaf It To Me</h1>
-  <div class="stats"><span>☀️ <b id="sun">0</b> <small id="sunps"></small></span><span>💰 <b id="money">0</b></span></div>
+  <h1>🌱⚔️ Greenhouse Warriors</h1>
+  <div class="stats"><span>☀️ <b id="sun">0</b> <small id="sunps"></small></span><span>💰 <b id="money">0</b></span><button id="newgame" data-act="reset">↺ New game</button></div>
 </header>
 <main>
   <section id="garden">
@@ -99,10 +111,10 @@ footer button{color:var(--mute);font-size:13px}
       <p id="clickinfo"></p>
       <div id="world"></div>
       <span id="hint">drag to spin · tap plants</span>
-      <div id="event" hidden><p id="evtext"></p><div id="evbtns"></div></div>
+      <div id="event" hidden><p id="evtext"></p><div class="bar" id="gauge" hidden><i id="gaugebar"></i></div><div id="evbtns"></div></div>
     </div>
   </section>
-  <section><h2>Your gardener <small>· switch any time</small></h2><div class="pick" id="chars"></div></section>
+  <section id="setup"><h2 id="setuph"></h2><div class="pick" id="chars"></div></section>
   <section><h2>Seeds <small>· ☀️ cost · 📦 crates per harvest · 💰 $ per crate · ⏱️ grow time</small></h2><div class="pick" id="seeds"></div></section>
   <section><h2>Greenhouse <small>· tap ripe crops to load the truck</small></h2><div id="grid"></div></section>
   <section id="truckbox"><h2>🛻 Pickup truck <small>· leaves when full, pays 💰 on return</small></h2>
@@ -110,7 +122,6 @@ footer button{color:var(--mute);font-size:13px}
   </section>
   <section><h2>Greenhouse upgrades <small>· cost 💰 money</small></h2><div id="ups"></div></section>
 </main>
-<footer><button data-act="reset">Start over</button></footer>
 <script>
 'use strict';
 // c = ☀️ cost, t = seconds to ripen, y = crates per harvest, v = $ per crate
@@ -130,23 +141,24 @@ const CHARS=[
   {e:'👷',n:'Steve',d:'Greenhouse building 25% cheaper'},
   {e:'🧑‍🔧',n:'Andrew',d:'Automation 40% cheaper, auto-taps ×2'},
   {e:'🧑‍💼',n:'Glenn',d:'Crops sell for +30%'},
-  {e:'🤠',n:'Jack',d:'Always wins smack talk (×2) · 🫘 beans yield ×2'},
+  {e:'🤠',n:'Jack',d:'Talk smack hits ×2 in fights · 🫘 beans yield ×2'},
 ];
 const MR_PLANT=0,STEVE=1,ANDREW=2,GLENN=3,JACK=4;
 const UPS={
-  size:{n:'🏡 Size',d:L=>`${3+L} pots → ${4+L}`,base:15,k:1.7,max:21,build:1},
+  size:{n:'🏡 Size',d:L=>`${4+L} pots → ${5+L}`,base:15,k:1.7,max:20,build:1},
   cover:{n:'🪟 Glass covers',d:L=>`+1 ☀️/tap, ${sunPassive(L+1)} ☀️/s`,base:10,k:1.5,build:1},
   shade:{n:'⛱️ Shade cloth',d:L=>`grow ${grow(L+1)}× faster`,base:25,k:1.8,build:1},
   auto:{n:'🤖 Automation',d:L=>L?`auto-taps sun ${autoTaps(L+1)}×/s`:'auto-harvest + auto-tap sun',base:200,k:2.5},
   fert:{n:'💩 Fertilizer',d:L=>`crops worth ${fertMul(L+1).toFixed(1)}×`,base:40,k:1.9,build:1},
   truck:{n:'🛻 Bigger truck',d:L=>`${cap(L+1)} crates`,base:30,k:1.6},
 };
-// k = move, win = chance, big/small = seconds of sun production won
+// each fight tap wins ~1 s of sun production; moves trade steadiness for luck
 const MOVES=[
-  {e:'🗣️',n:'Talk smack',k:'smack',win:.6,big:90,small:10,w:'You roasted Nev\'s comb-over so hard the sun came out to watch.',l:'Nev fired back about your shirt. Ouch.'},
-  {e:'🍬',n:'Throw lollies',k:'lolly',win:1,big:40,small:40,w:'A hail of lollies! Nev is too busy picking them up to complain.',l:''},
-  {e:'✊',n:'Angry fist wave',k:'fist',win:.3,big:180,small:5,w:'Your fist wave was so furious the clouds parted.',l:'You pulled a muscle. Nev smirked.'},
+  {e:'🗣️',n:'Talk smack',k:'smack',hit:()=>1},
+  {e:'🍬',n:'Throw lollies',k:'lolly',hit:()=>.5+Math.random()},
+  {e:'✊',n:'Angry fist wave',k:'fist',hit:()=>Math.random()<.5?0:2},
 ];
+const FIGHT=10;
 const GRIPES=['Nev says your greenhouse glare is cooking his cat.','Nev reckons your tomatoes are "showing off".','Nev is mowing his lawn at 6am. Again.','Nev threw his hedge clippings over the fence.','Nev says your truck is "too loud and too orange".'];
 const TRIP=6, KEY='leafittome', MAX_OFFLINE=8*3600;
 const SUF=['k','M','B','T','Qa','Qi','Sx'];
@@ -156,7 +168,7 @@ const autoTaps=L=>L*(S.char===ANDREW?2:1);
 const upCost=(k,L)=>Math.ceil(UPS[k].base*UPS[k].k**L*(S.char===STEVE&&UPS[k].build?.75:S.char===ANDREW&&k==='auto'?.6:1));
 const lvlCost=p=>Math.ceil(SEEDS[p.s].c*.6*1.7**p.l);
 const crates=p=>SEEDS[p.s].y*p.l*(S.char===JACK&&p.s===BEANS?2:1);
-const fresh=()=>({v:2,sun:0,money:0,sel:0,char:0,plots:[null,null,null],up:{size:0,cover:0,shade:0,auto:0,fert:0,truck:0},load:0,cargo:0,away:0,last:Date.now()});
+const fresh=()=>({v:2,sun:0,money:0,sel:0,char:null,plots:[null,null,null,null],up:{size:0,cover:0,shade:0,auto:0,fert:0,truck:0},load:0,cargo:0,away:0,last:Date.now()});
 
 let S=fresh();
 try{
@@ -169,7 +181,7 @@ const $=id=>document.getElementById(id);
 const U=()=>S.up;
 const clickPow=()=>1+U().cover;
 const sunRate=()=>sunPassive(U().cover)+autoTaps(U().auto)*clickPow()+(S.char===MR_PLANT?.2:0);
-const ev={next:30+Math.random()*60,left:0};
+const ev={next:30+Math.random()*60,left:0,fight:0,won:0};
 
 function harvest(i){
   const p=S.plots[i];
@@ -191,8 +203,9 @@ function tick(dt){
   if(S.away){S.away-=dt;if(S.away<=0){S.money+=S.cargo;S.cargo=S.load=S.away=0}}
   if(U().auto)S.plots.forEach((_,i)=>harvest(i));
   if(S.load>=cap(U().truck))depart();
-  if(ev.left){ev.left-=dt;if(ev.left<=0)endEvent('Nev got bored and went inside. No bonus.')}
-  else if((ev.next-=dt)<=0)startEvent();
+  if(ev.fight){if((ev.fight-=dt)<=0)endEvent(`🏳️ Nev retreats! You won +${fmt(ev.won)} ☀️`)}
+  else if(ev.left){if((ev.left-=dt)<=0)endEvent('Nev got bored and went inside. No bonus.')}
+  else if(S.char!==null&&(ev.next-=dt)<=0)startEvent();
 }
 
 function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -200,22 +213,32 @@ function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S)
 // ---- neighbour event ----
 function startEvent(){
   ev.left=25;
-  $('evtext').textContent='😤 '+GRIPES[Math.random()*GRIPES.length|0]+' Sort him out:';
-  $('evbtns').innerHTML=MOVES.map((m,i)=>`<button data-act="move" data-i="${i}">${m.e} ${m.n}</button>`).join('');
+  $('evtext').textContent='😤 '+GRIPES[Math.random()*GRIPES.length|0]+' Sort him out!';
+  $('evbtns').innerHTML='<button data-act="fight">⚔️ Fight Nev!</button>';
   $('event').hidden=false;
 }
+function startFight(){
+  if(!ev.left)return;
+  ev.left=0;ev.fight=FIGHT;ev.won=0;
+  $('evtext').textContent=`⚔️ TAP TAP TAP! You have ${FIGHT} seconds!`;
+  $('evbtns').innerHTML=MOVES.map((m,i)=>`<button data-act="move" data-i="${i}">${m.e} ${m.n}</button>`).join('');
+  // CSS transition drains the gauge smoothly without per-frame JS
+  const g=$('gaugebar');$('gauge').hidden=false;g.style.transition='none';g.style.transform='scaleX(1)';void g.offsetWidth;
+  g.style.transition=`transform ${FIGHT}s linear`;g.style.transform='scaleX(0)';
+  $('scene').classList.add('fight');
+}
 function endEvent(msg){
-  ev.left=0;ev.next=60+Math.random()*90;
-  $('evtext').textContent=msg;$('evbtns').innerHTML='';
-  setTimeout(()=>{if(!ev.left)$('event').hidden=true},3500);
+  ev.left=ev.fight=0;ev.next=60+Math.random()*90;
+  $('evtext').textContent=msg;$('evbtns').innerHTML='';$('gauge').hidden=true;
+  $('scene').classList.remove('fight');
+  setTimeout(()=>{if(!ev.left&&!ev.fight)$('event').hidden=true},3500);
 }
 function argue(i){
-  if(!ev.left)return;
-  const m=MOVES[i],jack=S.char===JACK&&m.k==='smack',win=jack||Math.random()<m.win;
-  const b=Math.ceil((win?m.big:m.small)*(jack?2:1)*(sunRate()+clickPow()*2));
-  S.sun+=b;
-  const fx=$('fx');fx.textContent=m.e;fx.classList.remove('pop');void fx.offsetWidth;fx.classList.add('pop');
-  endEvent(`${win?m.w:m.l} +${fmt(b)} ☀️`);
+  if(!ev.fight)return;
+  const m=MOVES[i],b=m.hit()*(S.char===JACK&&m.k==='smack'?2:1)*(sunRate()+clickPow()*2);
+  S.sun+=b;ev.won+=b;
+  const fx=$('fx');fx.textContent=b?m.e:'💨';fx.classList.remove('pop');void fx.offsetWidth;fx.classList.add('pop');
+  $('evtext').textContent=`⚔️ TAP TAP TAP! Won so far: +${fmt(ev.won)} ☀️`;
 }
 
 // ---- 3D garden ----
@@ -238,7 +261,7 @@ function renderWorld(){
     `<div class="roof${U().shade?' shade':''}" style="left:${GX}px;top:${GY}px;width:${w}px;height:${d}px;transform:translateZ(${WH}px)"></div>`+
     (U().auto?bb('',X2+26,Y2-10,'🤖'):'')+
     (U().fert?bb('',X2+26,GY+30,'💩'.repeat(Math.min(U().fert,3))):'')+
-    bb('wchar',GX+w/2,Y2+50,CHARS[S.char].e)+
+    bb('wchar',GX+w/2,Y2+50,S.char===null?'':CHARS[S.char].e)+
     bb('wtruck',600,340,'🛻');
   wplants=[...$('world').querySelectorAll('.plant')];
 }
@@ -250,7 +273,8 @@ function updateWorld(){
     el.classList.toggle('ripe',f>=1);
   });
   $('world').classList.toggle('away',S.away>0);
-  $('nev').classList.toggle('mad',ev.left>0);
+  $('nev').classList.toggle('mad',ev.left>0||ev.fight>0);
+  $('wchar').classList.toggle('mad',ev.fight>0);
 }
 function walkTo(i){const[x,y]=potXY(i),c=$('wchar');c.style.left=x+18+'px';c.style.top=y+14+'px'}
 
@@ -258,7 +282,7 @@ function walkTo(i){const[x,y]=potXY(i),c=$('wchar');c.style.left=x+18+'px';c.sty
 let rz=-20,drag=null,dragged=false;
 const scene=$('scene'),world=$('world');
 const fit=()=>world.style.setProperty('--s',Math.min(.85,scene.clientWidth/820).toFixed(3));
-scene.addEventListener('pointerdown',e=>{drag=e.clientX;dragged=false});
+scene.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=e.clientX;dragged=false});
 addEventListener('pointermove',e=>{if(drag===null)return;const dx=e.clientX-drag;if(Math.abs(dx)>4)dragged=true;if(dragged){rz+=dx*.4;drag=e.clientX;scene.style.setProperty('--rz',rz+'deg')}});
 addEventListener('pointerup',()=>drag=null);
 addEventListener('pointercancel',()=>drag=null);
@@ -267,7 +291,10 @@ addEventListener('resize',fit);
 // ---- 2D panels: build DOM once, then only poke text/transform each tick ----
 let tiles=[];
 function renderChars(){
-  $('chars').innerHTML=CHARS.map((c,i)=>`<button data-act="char" data-i="${i}" class="${i===S.char?'sel':''}"><b>${c.e}</b>${c.n}<small>${c.d}</small></button>`).join('');
+  const on=S.char===null;
+  $('setup').classList.toggle('open',on);
+  $('setuph').innerHTML=on?'🌱⚔️ Greenhouse Warriors<small>Choose your warrior. Pick carefully: they\'re locked in until you start a new game.</small>':'Your warrior <small>· locked in</small>';
+  $('chars').innerHTML=CHARS.map((c,i)=>on?`<button data-act="char" data-i="${i}"><b>${c.e}</b>${c.n}<small>${c.d}</small></button>`:i===S.char?`<button class="sel" tabindex="-1"><b>${c.e}</b>${c.n}<small>${c.d}</small></button>`:'').join('');
 }
 function renderSeeds(){
   $('seeds').innerHTML=SEEDS.map((s,i)=>`<button data-act="seed" data-i="${i}" class="${i===S.sel?'sel':''}"><b>${s.e}</b>${s.n}<br>☀️ ${fmt(s.c)}<small>📦${s.y} · 💰${s.v} · ⏱️${s.t}s</small></button>`).join('');
@@ -317,7 +344,8 @@ function renderAll(){renderChars();renderSeeds();renderGrid();renderUps();update
 
 const ACT={
   click(){S.sun+=clickPow()},
-  char(i){S.char=i;renderChars();renderWorld()},
+  char(i){if(S.char===null){S.char=i;renderChars();renderWorld()}},
+  fight(){startFight()},
   seed(i){S.sel=i;renderSeeds();renderGrid()},
   plant(i){const s=SEEDS[S.sel];if(!S.plots[i]&&S.sun>=s.c){S.sun-=s.c;S.plots[i]={s:S.sel,l:1,g:0};renderGrid();walkTo(i)}},
   harvest(i){if(harvest(i))walkTo(i)},
@@ -326,7 +354,7 @@ const ACT={
   buy(_,k){const L=U()[k],c=upCost(k,L);if(S.money>=c&&!(L>=UPS[k].max)){S.money-=c;U()[k]++;if(k==='size')S.plots.push(null);renderGrid()}},
   send(){depart()},
   move(i){argue(i)},
-  reset(){if(confirm('Start over? All progress is lost.')){S=fresh();save();renderAll()}},
+  reset(){if(confirm('Start a new game? All progress is lost.')){S=fresh();endEvent('');$('event').hidden=true;save();renderAll()}},
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');

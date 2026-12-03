@@ -1,7 +1,7 @@
 {
-  "name": "Leaf It To Me",
-  "short_name": "Leaf It",
-  "description": "A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck.",
+  "name": "Greenhouse Warriors",
+  "short_name": "GH Warriors",
+  "description": "A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck, fight the neighbour.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
