@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2f7d32">
-<meta name="description" content="A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck.">
+<meta name="description" content="A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck, argue with Nev next door.">
 <title>Leaf It To Me</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,san
 button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;cursor:pointer;touch-action:manipulation}
 button:active{transform:scale(.96)}
 button.poor,button:disabled{opacity:.45}
-header{position:sticky;top:0;z-index:2;background:var(--green);color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
 h1{font-size:19px;margin:0}
 .stats{display:flex;gap:16px;font-size:17px}
 .stats small{opacity:.8}
@@ -23,13 +23,11 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 32px;display:grid;grid-temp
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 h2{font-size:15px;margin:0 0 8px;color:var(--green)}
 h2 small{color:var(--mute);font-weight:normal}
-#sunbox{text-align:center}
-#sunbtn{font-size:64px;line-height:1;width:120px;height:120px;border-radius:50%;background:radial-gradient(#fff6c4,var(--sun));border:0;box-shadow:0 0 0 8px #fff3b0}
-#sunbox p{margin:8px 0 0;color:var(--mute)}
-#seeds{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-#seeds button{flex:0 0 auto;text-align:center;min-width:84px}
-#seeds button.sel{border:2px solid var(--green);background:#e5f4dc}
-#seeds b{display:block;font-size:24px}
+.pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.pick button{flex:0 0 auto;text-align:center;min-width:92px;max-width:150px;font-size:13px}
+.pick button.sel{border:2px solid var(--green);background:#e5f4dc}
+.pick b{display:block;font-size:26px;line-height:1.2}
+.pick small{display:block;color:var(--mute)}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
 .tile{border:1px solid var(--line);border-radius:12px;padding:6px;background:#f7fbf3;display:flex;flex-direction:column;gap:4px;min-height:118px}
 .tile.empty{align-items:center;justify-content:center;color:var(--mute);border-style:dashed}
@@ -41,12 +39,7 @@ h2 small{color:var(--mute);font-weight:normal}
 .tile .row button:first-of-type{flex:1}
 .bar{height:8px;background:#e3ecdb;border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--leaf);transform-origin:left;transform:scaleX(0)}
-#road{position:relative;height:64px;overflow:hidden;border-bottom:4px dashed #b9c4ae;display:flex;align-items:flex-end;justify-content:space-between;font-size:44px}
-#road{flex-direction:row-reverse}
-#shop{position:relative;z-index:1;background:var(--card)}
-#truck{transition:transform 1.2s ease-in}
-.away #truck{transform:translateX(110vw)}
-#truckrow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#truckrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #truckrow .bar{flex:1 1 140px;height:12px}
 #truckrow .bar i{background:#c58b3c}
 #ups{display:grid;gap:6px}
@@ -56,6 +49,42 @@ h2 small{color:var(--mute);font-weight:normal}
 .up button{min-width:92px}
 footer{text-align:center;padding-bottom:24px}
 footer button{color:var(--mute);font-size:13px}
+
+/* ---- 3D garden: plain CSS 3D transforms, no WebGL, cheap on old machines ---- */
+#garden{padding:0;overflow:hidden}
+#scene{position:relative;height:330px;perspective:1400px;overflow:hidden;background:linear-gradient(#a9dcff,#e4f5ff 60%);touch-action:pan-y;cursor:grab;user-select:none}
+#world{position:absolute;left:52%;top:50%;width:640px;height:420px;transform-style:preserve-3d;
+  transform:translate(-50%,-50%) scale(var(--s,1)) rotateX(58deg) rotateZ(var(--rz,-20deg));
+  background:radial-gradient(#8fd16a,#6cb64c);border-radius:24px}
+#world *{position:absolute;transform-style:preserve-3d}
+.road{left:560px;top:0;width:80px;height:420px;background:repeating-linear-gradient(#777 0 30px,#888 30px 60px);border-radius:0 24px 24px 0}
+.yard{left:0;top:0;width:110px;height:420px;background:#9bcf7c;border-radius:24px 0 0 24px}
+.floor{background:#c9a77c;border:3px solid #fff;transform:translateZ(1px)}
+.wall{background:rgba(220,245,255,.35);border:2px solid rgba(255,255,255,.9);transform-origin:0 0}
+.fence{background:repeating-linear-gradient(90deg,#b07a45 0 10px,transparent 10px 16px);border:0}
+.roof{background:rgba(220,245,255,.25);border:2px solid #fff}
+.roof.shade{background:repeating-linear-gradient(45deg,rgba(30,90,40,.55) 0 6px,rgba(30,90,40,.3) 6px 12px)}
+.bb{translate:-50% -100%;transform-origin:50% 100%;transform:rotateZ(calc(var(--rz,-20deg) * -1)) rotateX(-58deg);font-size:30px;line-height:1;text-align:center;white-space:nowrap}
+.bb.big{font-size:64px}
+#world .plant span{position:relative;display:block;font-size:24px;transform-origin:50% 100%;transition:transform .3s}
+#world .plant i{position:relative;display:block;width:22px;height:12px;margin:-2px auto 0;background:#a0522d;border-radius:0 0 6px 6px}
+.plant.ripe span{filter:drop-shadow(0 0 5px #ffe14d)}
+.plant.empty span{opacity:.35;font-size:18px}
+#wchar{transition:left .4s,top .4s;font-size:40px}
+#wtruck{font-size:44px;transition:top 1.2s ease-in,opacity 1.2s}
+#world.away #wtruck{top:-60px!important;opacity:0}
+#nev{font-size:40px}
+#nev.mad::after{content:'💢';position:absolute;top:-18px;right:-14px;font-size:22px}
+#fx{font-size:34px;opacity:0}
+#fx.pop{animation:pop 1.4s ease-out}
+@keyframes pop{0%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-50px}}
+#sunbtn{position:absolute;left:12px;top:12px;z-index:2;font-size:46px;line-height:1;width:84px;height:84px;border-radius:50%;background:radial-gradient(#fff6c4,var(--sun));border:0;box-shadow:0 0 0 6px #fff3b0aa}
+#clickinfo{position:absolute;left:8px;top:104px;z-index:2;margin:0;font-size:12px;background:#fffd;border-radius:8px;padding:2px 6px}
+#hint{position:absolute;right:8px;bottom:6px;z-index:2;font-size:11px;color:#fff;text-shadow:0 1px 2px #0008}
+#event{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;background:#fff;border:2px solid #e57373;border-radius:12px;padding:8px;box-shadow:0 4px 14px #0003}
+#event p{margin:0 0 6px;font-size:13px}
+#evbtns{display:flex;gap:6px;flex-wrap:wrap}
+#evbtns button{flex:1 1 0;padding:4px;font-size:12px}
 </style>
 </head>
 <body>
@@ -64,14 +93,19 @@ footer button{color:var(--mute);font-size:13px}
   <div class="stats"><span>☀️ <b id="sun">0</b> <small id="sunps"></small></span><span>💰 <b id="money">0</b></span></div>
 </header>
 <main>
-  <section id="sunbox">
-    <button id="sunbtn" data-act="click" aria-label="Collect sunlight">☀️</button>
-    <p id="clickinfo"></p>
+  <section id="garden">
+    <div id="scene">
+      <button id="sunbtn" data-act="click" aria-label="Collect sunlight">☀️</button>
+      <p id="clickinfo"></p>
+      <div id="world"></div>
+      <span id="hint">drag to spin · tap plants</span>
+      <div id="event" hidden><p id="evtext"></p><div id="evbtns"></div></div>
+    </div>
   </section>
-  <section><h2>Seeds <small>· cost ☀️ sunlight · pick one, then tap an empty pot</small></h2><div id="seeds"></div></section>
+  <section><h2>Your gardener <small>· switch any time</small></h2><div class="pick" id="chars"></div></section>
+  <section><h2>Seeds <small>· ☀️ cost · 📦 crates per harvest · 💰 $ per crate · ⏱️ grow time</small></h2><div class="pick" id="seeds"></div></section>
   <section><h2>Greenhouse <small>· tap ripe crops to load the truck</small></h2><div id="grid"></div></section>
-  <section id="truckbox"><h2>Pickup truck <small>· leaves when full, pays 💰 on return</small></h2>
-    <div id="road"><span id="shop">🏪</span><span id="truck">🛻</span></div>
+  <section id="truckbox"><h2>🛻 Pickup truck <small>· leaves when full, pays 💰 on return</small></h2>
     <div id="truckrow"><div class="bar"><i id="truckbar"></i></div><span id="truckinfo"></span><button id="sendbtn" data-act="send">Send now</button></div>
   </section>
   <section><h2>Greenhouse upgrades <small>· cost 💰 money</small></h2><div id="ups"></div></section>
@@ -79,44 +113,70 @@ footer button{color:var(--mute);font-size:13px}
 <footer><button data-act="reset">Start over</button></footer>
 <script>
 'use strict';
-// t = seconds to ripen, v = $ per crate
+// c = ☀️ cost, t = seconds to ripen, y = crates per harvest, v = $ per crate
 const SEEDS=[
-  {e:'🥬',n:'Lettuce',c:10,t:4,v:1},
-  {e:'🍅',n:'Tomato',c:60,t:8,v:5},
-  {e:'🍓',n:'Strawberry',c:400,t:12,v:25},
-  {e:'🌶️',n:'Chili',c:2500,t:20,v:120},
-  {e:'🎃',n:'Pumpkin',c:15000,t:30,v:600},
-  {e:'🍍',n:'Pineapple',c:90000,t:45,v:3000},
+  {e:'🥬',n:'Lettuce',c:10,t:4,y:1,v:1},
+  {e:'🫘',n:'Beans',c:40,t:6,y:3,v:1},
+  {e:'🍅',n:'Tomatoes',c:120,t:8,y:2,v:4},
+  {e:'🍓',n:'Strawberries',c:600,t:12,y:2,v:12},
+  {e:'🌿',n:'Weed',c:3000,t:20,y:1,v:100},
+  {e:'🌶️',n:'Chillies',c:12000,t:25,y:3,v:60},
+  {e:'🎃',n:'Pumpkin',c:50000,t:35,y:1,v:600},
+  {e:'🍍',n:'Pineapple',c:200000,t:50,y:2,v:900},
 ];
+const BEANS=1;
+const CHARS=[
+  {e:'🪴',n:'Mr Plant',d:'1 free ☀️ every 5 s'},
+  {e:'👷',n:'Steve',d:'Greenhouse building 25% cheaper'},
+  {e:'🧑‍🔧',n:'Andrew',d:'Automation 40% cheaper, auto-taps ×2'},
+  {e:'🧑‍💼',n:'Glenn',d:'Crops sell for +30%'},
+  {e:'🤠',n:'Jack',d:'Always wins smack talk (×2) · 🫘 beans yield ×2'},
+];
+const MR_PLANT=0,STEVE=1,ANDREW=2,GLENN=3,JACK=4;
 const UPS={
-  size:{n:'🏡 Size',d:L=>`${3+L} pots → ${4+L}`,base:15,k:1.7,max:21},
-  cover:{n:'🪟 Glass covers',d:L=>`+1 ☀️/tap, ${sunPassive(L+1)} ☀️/s`,base:10,k:1.5},
-  shade:{n:'⛱️ Shade cloth',d:L=>`grow ${grow(L+1)}× faster`,base:25,k:1.8},
-  auto:{n:'🤖 Automation',d:L=>L?`auto-taps sun ${L+1}×/s`:'auto-harvest + auto-tap sun',base:200,k:2.5},
-  fert:{n:'💩 Fertilizer',d:L=>`crops worth ${fertMul(L+1).toFixed(1)}×`,base:40,k:1.9},
+  size:{n:'🏡 Size',d:L=>`${3+L} pots → ${4+L}`,base:15,k:1.7,max:21,build:1},
+  cover:{n:'🪟 Glass covers',d:L=>`+1 ☀️/tap, ${sunPassive(L+1)} ☀️/s`,base:10,k:1.5,build:1},
+  shade:{n:'⛱️ Shade cloth',d:L=>`grow ${grow(L+1)}× faster`,base:25,k:1.8,build:1},
+  auto:{n:'🤖 Automation',d:L=>L?`auto-taps sun ${autoTaps(L+1)}×/s`:'auto-harvest + auto-tap sun',base:200,k:2.5},
+  fert:{n:'💩 Fertilizer',d:L=>`crops worth ${fertMul(L+1).toFixed(1)}×`,base:40,k:1.9,build:1},
   truck:{n:'🛻 Bigger truck',d:L=>`${cap(L+1)} crates`,base:30,k:1.6},
 };
+// k = move, win = chance, big/small = seconds of sun production won
+const MOVES=[
+  {e:'🗣️',n:'Talk smack',k:'smack',win:.6,big:90,small:10,w:'You roasted Nev\'s comb-over so hard the sun came out to watch.',l:'Nev fired back about your shirt. Ouch.'},
+  {e:'🍬',n:'Throw lollies',k:'lolly',win:1,big:40,small:40,w:'A hail of lollies! Nev is too busy picking them up to complain.',l:''},
+  {e:'✊',n:'Angry fist wave',k:'fist',win:.3,big:180,small:5,w:'Your fist wave was so furious the clouds parted.',l:'You pulled a muscle. Nev smirked.'},
+];
+const GRIPES=['Nev says your greenhouse glare is cooking his cat.','Nev reckons your tomatoes are "showing off".','Nev is mowing his lawn at 6am. Again.','Nev threw his hedge clippings over the fence.','Nev says your truck is "too loud and too orange".'];
 const TRIP=6, KEY='leafittome', MAX_OFFLINE=8*3600;
 const SUF=['k','M','B','T','Qa','Qi','Sx'];
 const fmt=n=>{if(n<1e3)return ''+Math.floor(n);const i=Math.min(Math.floor(Math.log10(n)/3),SUF.length),v=n/1e3**i;return +v.toFixed(v<10?2:v<100?1:0)+SUF[i-1]};
 const sunPassive=L=>L*L/2, grow=L=>1+L/4, fertMul=L=>1+.3*L, cap=L=>10+10*L;
-const upCost=(k,L)=>Math.ceil(UPS[k].base*UPS[k].k**L);
+const autoTaps=L=>L*(S.char===ANDREW?2:1);
+const upCost=(k,L)=>Math.ceil(UPS[k].base*UPS[k].k**L*(S.char===STEVE&&UPS[k].build?.75:S.char===ANDREW&&k==='auto'?.6:1));
 const lvlCost=p=>Math.ceil(SEEDS[p.s].c*.6*1.7**p.l);
-const fresh=()=>({sun:0,money:0,sel:0,plots:[null,null,null],up:{size:0,cover:0,shade:0,auto:0,fert:0,truck:0},load:0,cargo:0,away:0,last:Date.now()});
+const crates=p=>SEEDS[p.s].y*p.l*(S.char===JACK&&p.s===BEANS?2:1);
+const fresh=()=>({v:2,sun:0,money:0,sel:0,char:0,plots:[null,null,null],up:{size:0,cover:0,shade:0,auto:0,fert:0,truck:0},load:0,cargo:0,away:0,last:Date.now()});
 
 let S=fresh();
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(fresh(),d,{up:Object.assign(fresh().up,d.up)})}catch(e){}
+try{
+  const d=JSON.parse(localStorage.getItem(KEY));
+  if(d&&!d.v){d.plots=d.plots.map(p=>p&&{...p,s:[0,2,3,5,6,7][p.s]});d.sel=0} // v1 saves had 6 seeds in a different order
+  if(d)S=Object.assign(fresh(),d,{up:Object.assign(fresh().up,d.up)});
+}catch(e){}
 
 const $=id=>document.getElementById(id);
 const U=()=>S.up;
 const clickPow=()=>1+U().cover;
-const sunRate=()=>sunPassive(U().cover)+U().auto*clickPow();
+const sunRate=()=>sunPassive(U().cover)+autoTaps(U().auto)*clickPow()+(S.char===MR_PLANT?.2:0);
+const ev={next:30+Math.random()*60,left:0};
 
 function harvest(i){
   const p=S.plots[i];
   if(!p||p.g<SEEDS[p.s].t||S.away||S.load>=cap(U().truck))return false;
-  S.load+=p.l; // can heap a little over capacity: kinder than wasting crops
-  S.cargo+=p.l*SEEDS[p.s].v*fertMul(U().fert);
+  const n=crates(p);
+  S.load+=n; // can heap a little over capacity: kinder than wasting crops
+  S.cargo+=n*SEEDS[p.s].v*fertMul(U().fert)*(S.char===GLENN?1.3:1);
   p.g=0;
   return true;
 }
@@ -131,14 +191,86 @@ function tick(dt){
   if(S.away){S.away-=dt;if(S.away<=0){S.money+=S.cargo;S.cargo=S.load=S.away=0}}
   if(U().auto)S.plots.forEach((_,i)=>harvest(i));
   if(S.load>=cap(U().truck))depart();
+  if(ev.left){ev.left-=dt;if(ev.left<=0)endEvent('Nev got bored and went inside. No bonus.')}
+  else if((ev.next-=dt)<=0)startEvent();
 }
 
 function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
-// ---- rendering: build DOM once, then only poke text/transform each tick ----
+// ---- neighbour event ----
+function startEvent(){
+  ev.left=25;
+  $('evtext').textContent='😤 '+GRIPES[Math.random()*GRIPES.length|0]+' Sort him out:';
+  $('evbtns').innerHTML=MOVES.map((m,i)=>`<button data-act="move" data-i="${i}">${m.e} ${m.n}</button>`).join('');
+  $('event').hidden=false;
+}
+function endEvent(msg){
+  ev.left=0;ev.next=60+Math.random()*90;
+  $('evtext').textContent=msg;$('evbtns').innerHTML='';
+  setTimeout(()=>{if(!ev.left)$('event').hidden=true},3500);
+}
+function argue(i){
+  if(!ev.left)return;
+  const m=MOVES[i],jack=S.char===JACK&&m.k==='smack',win=jack||Math.random()<m.win;
+  const b=Math.ceil((win?m.big:m.small)*(jack?2:1)*(sunRate()+clickPow()*2));
+  S.sun+=b;
+  const fx=$('fx');fx.textContent=m.e;fx.classList.remove('pop');void fx.offsetWidth;fx.classList.add('pop');
+  endEvent(`${win?m.w:m.l} +${fmt(b)} ☀️`);
+}
+
+// ---- 3D garden ----
+const CELL=56,GX=150,GY=50,WH=80;
+const gh=()=>{const n=S.plots.length,c=Math.ceil(Math.sqrt(n));return{c,w:c*CELL+24,d:Math.ceil(n/c)*CELL+24}};
+const potXY=i=>{const c=gh().c;return[GX+12+CELL*(i%c)+CELL/2,GY+12+CELL*(i/c|0)+CELL-6]};
+const wall=(x1,y1,x2,y2,h,cls='wall')=>`<div class="${cls}" style="left:${x1}px;top:${y1}px;width:${Math.hypot(x2-x1,y2-y1)}px;height:${h}px;transform:rotateZ(${Math.atan2(y2-y1,x2-x1)}rad) rotateX(90deg)"></div>`;
+const bb=(id,x,y,html,cls='')=>`<div class="bb ${cls}" ${id?`id="${id}"`:''} style="left:${x}px;top:${y}px">${html}</div>`;
+let wplants=[];
+function renderWorld(){
+  const {w,d}=gh(),X2=GX+w,Y2=GY+d;
+  $('world').innerHTML=
+    '<div class="yard"></div><div class="road"></div>'+
+    wall(110,20,110,400,26,'wall fence')+
+    bb('',45,150,'🏡','big')+bb('nev',70,300,'🧔')+bb('fx',75,250,'')+
+    `<div class="floor" style="left:${GX}px;top:${GY}px;width:${w}px;height:${d}px"></div>`+
+    S.plots.map((p,i)=>{const[x,y]=potXY(i);return bb('',x,y,p?`<span>${SEEDS[p.s].e}</span><i></i>`:`<span>＋</span><i></i>`,'plant'+(p?'':' empty')).replace('<div ',`<div data-act="${p?'harvest':'plant'}" data-i="${i}" `)}).join('')+
+    // back and left walls first, then front/right; the browser depth-sorts, order just helps old engines
+    wall(GX,GY,X2,GY,WH)+wall(GX,GY,GX,Y2,WH)+wall(X2,GY,X2,Y2,WH)+wall(GX,Y2,GX+w*.35,Y2,WH)+wall(GX+w*.65,Y2,X2,Y2,WH)+
+    `<div class="roof${U().shade?' shade':''}" style="left:${GX}px;top:${GY}px;width:${w}px;height:${d}px;transform:translateZ(${WH}px)"></div>`+
+    (U().auto?bb('',X2+26,Y2-10,'🤖'):'')+
+    (U().fert?bb('',X2+26,GY+30,'💩'.repeat(Math.min(U().fert,3))):'')+
+    bb('wchar',GX+w/2,Y2+50,CHARS[S.char].e)+
+    bb('wtruck',600,340,'🛻');
+  wplants=[...$('world').querySelectorAll('.plant')];
+}
+function updateWorld(){
+  S.plots.forEach((p,i)=>{
+    if(!p)return;
+    const f=p.g/SEEDS[p.s].t,el=wplants[i];
+    el.firstChild.style.transform=`scale(${.3+.7*f})`;
+    el.classList.toggle('ripe',f>=1);
+  });
+  $('world').classList.toggle('away',S.away>0);
+  $('nev').classList.toggle('mad',ev.left>0);
+}
+function walkTo(i){const[x,y]=potXY(i),c=$('wchar');c.style.left=x+18+'px';c.style.top=y+14+'px'}
+
+// spin the garden by dragging sideways; vertical drags still scroll the page
+let rz=-20,drag=null,dragged=false;
+const scene=$('scene'),world=$('world');
+const fit=()=>world.style.setProperty('--s',Math.min(.85,scene.clientWidth/820).toFixed(3));
+scene.addEventListener('pointerdown',e=>{drag=e.clientX;dragged=false});
+addEventListener('pointermove',e=>{if(drag===null)return;const dx=e.clientX-drag;if(Math.abs(dx)>4)dragged=true;if(dragged){rz+=dx*.4;drag=e.clientX;scene.style.setProperty('--rz',rz+'deg')}});
+addEventListener('pointerup',()=>drag=null);
+addEventListener('pointercancel',()=>drag=null);
+addEventListener('resize',fit);
+
+// ---- 2D panels: build DOM once, then only poke text/transform each tick ----
 let tiles=[];
+function renderChars(){
+  $('chars').innerHTML=CHARS.map((c,i)=>`<button data-act="char" data-i="${i}" class="${i===S.char?'sel':''}"><b>${c.e}</b>${c.n}<small>${c.d}</small></button>`).join('');
+}
 function renderSeeds(){
-  $('seeds').innerHTML=SEEDS.map((s,i)=>`<button data-act="seed" data-i="${i}" class="${i===S.sel?'sel':''}"><b>${s.e}</b>${s.n}<br>☀️ ${fmt(s.c)}</button>`).join('');
+  $('seeds').innerHTML=SEEDS.map((s,i)=>`<button data-act="seed" data-i="${i}" class="${i===S.sel?'sel':''}"><b>${s.e}</b>${s.n}<br>☀️ ${fmt(s.c)}<small>📦${s.y} · 💰${s.v} · ⏱️${s.t}s</small></button>`).join('');
 }
 function renderGrid(){
   const s=SEEDS[S.sel];
@@ -146,6 +278,7 @@ function renderGrid(){
     ?`<div class="tile" id="t${i}"><button class="crop" data-act="harvest" data-i="${i}" aria-label="Harvest ${SEEDS[p.s].n}">${SEEDS[p.s].e}</button><div class="bar"><i></i></div><div class="row"><button data-act="lvl" data-i="${i}"></button><button data-act="dig" data-i="${i}" aria-label="Dig up">✕</button></div></div>`
     :`<button class="tile empty" data-act="plant" data-i="${i}" id="t${i}">＋ ${s.e}<br>☀️ ${fmt(s.c)}</button>`).join('');
   tiles=S.plots.map((p,i)=>{const t=$('t'+i);return p&&{t,bar:t.querySelector('i'),lvl:t.querySelector('[data-act=lvl]')}});
+  renderWorld();
 }
 function renderUps(){
   $('ups').innerHTML=Object.keys(UPS).map(k=>`<div class="up"><div><b>${UPS[k].n}</b> <span id="ul${k}"></span><small id="ud${k}"></small></div><button data-act="buy" data-k="${k}" id="ub${k}"></button></div>`).join('');
@@ -163,11 +296,10 @@ function update(){
     t.bar.style.transform=`scaleX(${f})`;
     t.t.classList.toggle('ripe',f>=1);
     const c=lvlCost(p);
-    t.lvl.textContent=`Lv${p.l} ⬆ ☀️${fmt(c)}`;
+    t.lvl.textContent=`Lv${p.l} 📦${crates(p)} ⬆ ☀️${fmt(c)}`;
     t.lvl.classList.toggle('poor',S.sun<c);
   });
   const C=cap(U().truck);
-  $('truckbox').classList.toggle('away',S.away>0);
   $('truckbar').style.transform=`scaleX(${Math.min(S.load/C,1)})`;
   $('truckinfo').textContent=S.away?`On the road… back in ${Math.ceil(S.away)}s with 💰${fmt(S.cargo)}`:`${S.load}/${C} crates · 💰${fmt(S.cargo)}`;
   $('sendbtn').disabled=!!S.away||!S.load;
@@ -179,23 +311,26 @@ function update(){
     b.disabled=L>=m;
     b.classList.toggle('poor',S.money<c);
   }
+  updateWorld();
 }
-function renderAll(){renderSeeds();renderGrid();renderUps();update()}
+function renderAll(){renderChars();renderSeeds();renderGrid();renderUps();update()}
 
 const ACT={
   click(){S.sun+=clickPow()},
+  char(i){S.char=i;renderChars();renderWorld()},
   seed(i){S.sel=i;renderSeeds();renderGrid()},
-  plant(i){const s=SEEDS[S.sel];if(!S.plots[i]&&S.sun>=s.c){S.sun-=s.c;S.plots[i]={s:S.sel,l:1,g:0};renderGrid()}},
-  harvest(i){harvest(i)},
+  plant(i){const s=SEEDS[S.sel];if(!S.plots[i]&&S.sun>=s.c){S.sun-=s.c;S.plots[i]={s:S.sel,l:1,g:0};renderGrid();walkTo(i)}},
+  harvest(i){if(harvest(i))walkTo(i)},
   lvl(i){const p=S.plots[i],c=lvlCost(p);if(S.sun>=c){S.sun-=c;p.l++}},
-  dig(i){if(confirm(`Dig up this ${SEEDS[S.plots[i].s].n}? Its levels are lost.`)){S.plots[i]=null;renderGrid()}},
-  buy(_,k){const L=U()[k],c=upCost(k,L);if(S.money>=c&&!(L>=UPS[k].max)){S.money-=c;U()[k]++;if(k==='size'){S.plots.push(null);renderGrid()}}},
+  dig(i){if(confirm(`Dig up these ${SEEDS[S.plots[i].s].n}? Their levels are lost.`)){S.plots[i]=null;renderGrid()}},
+  buy(_,k){const L=U()[k],c=upCost(k,L);if(S.money>=c&&!(L>=UPS[k].max)){S.money-=c;U()[k]++;if(k==='size')S.plots.push(null);renderGrid()}},
   send(){depart()},
+  move(i){argue(i)},
   reset(){if(confirm('Start over? All progress is lost.')){S=fresh();save();renderAll()}},
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
-  if(!b)return;
+  if(!b||(dragged&&b.closest('#world')))return; // a spin-drag shouldn't also harvest
   ACT[b.dataset.act](+b.dataset.i,b.dataset.k);
   update();
 });
@@ -203,9 +338,10 @@ document.addEventListener('click',e=>{
 // self-check of the maths that the whole economy hangs on
 console.assert(fmt(999)==='999'&&fmt(1500)==='1.5k'&&fmt(123456)==='123k'&&fmt(2e6)==='2M','fmt');
 console.assert(upCost('size',0)===15&&cap(0)===10&&grow(4)===2,'economy');
+console.assert(crates({s:BEANS,l:2})===(S.char===JACK?12:6),'crates');
 
 tick(Math.min(Math.max(0,(Date.now()-S.last)/1000),MAX_OFFLINE));
-renderAll();
+fit();renderAll();
 let last=performance.now(),n=0;
 setInterval(()=>{
   const now=performance.now();
