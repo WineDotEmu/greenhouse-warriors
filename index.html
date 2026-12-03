@@ -56,19 +56,19 @@ h2 small{color:var(--mute);font-weight:normal}
 
 /* ---- 3D garden: plain CSS 3D transforms, no WebGL, cheap on old machines ---- */
 #garden{padding:0;overflow:hidden}
-#scene{position:relative;height:330px;perspective:1400px;overflow:hidden;background:linear-gradient(#a9dcff,#e4f5ff 60%);touch-action:pan-y;cursor:grab;user-select:none}
-#world{position:absolute;left:52%;top:50%;width:640px;height:420px;transform-style:preserve-3d;
-  transform:translate(-50%,-50%) scale(var(--s,1)) rotateX(58deg) rotateZ(var(--rz,-20deg));
+#scene{position:relative;width:min(100%,80vh);aspect-ratio:1;margin:0 auto;perspective:1400px;overflow:hidden;background:linear-gradient(#a9dcff,#e4f5ff 60%);touch-action:pan-y;cursor:grab;user-select:none}
+#world{position:absolute;left:52%;top:50%;width:600px;height:760px;transform-style:preserve-3d;
+  transform:translate(-50%,-50%) scale(var(--s,1)) rotateX(52deg) rotateZ(var(--rz,-20deg));
   background:radial-gradient(#8fd16a,#6cb64c);border-radius:24px}
 #world *{position:absolute;transform-style:preserve-3d}
-.road{left:560px;top:0;width:80px;height:420px;background:repeating-linear-gradient(#777 0 30px,#888 30px 60px);border-radius:0 24px 24px 0}
-.yard{left:0;top:0;width:110px;height:420px;background:#9bcf7c;border-radius:24px 0 0 24px}
+.road{left:520px;top:0;width:80px;height:760px;background:repeating-linear-gradient(#777 0 30px,#888 30px 60px);border-radius:0 24px 24px 0}
+.yard{left:0;top:0;width:110px;height:760px;background:#9bcf7c;border-radius:24px 0 0 24px}
 .floor{background:#c9a77c;border:3px solid #fff;transform:translateZ(1px)}
 .wall{background:rgba(220,245,255,.35);border:2px solid rgba(255,255,255,.9);transform-origin:0 0}
 .fence{background:repeating-linear-gradient(90deg,#b07a45 0 10px,transparent 10px 16px);border:0}
 .roof{background:rgba(220,245,255,.25);border:2px solid #fff}
 .roof.shade{background:repeating-linear-gradient(45deg,rgba(30,90,40,.55) 0 6px,rgba(30,90,40,.3) 6px 12px)}
-.bb{translate:-50% -100%;transform-origin:50% 100%;transform:rotateZ(calc(var(--rz,-20deg) * -1)) rotateX(-58deg);font-size:30px;line-height:1;text-align:center;white-space:nowrap}
+.bb{translate:-50% -100%;transform-origin:50% 100%;transform:rotateZ(calc(var(--rz,-20deg) * -1)) rotateX(-52deg);font-size:30px;line-height:1;text-align:center;white-space:nowrap}
 .bb.big{font-size:64px}
 #world .plant span{position:relative;display:block;font-size:24px;transform-origin:50% 100%;transition:transform .3s}
 #world .plant i{position:relative;display:block;width:22px;height:12px;margin:-2px auto 0;background:#a0522d;border-radius:0 0 6px 6px}
@@ -242,7 +242,7 @@ function argue(i){
 }
 
 // ---- 3D garden ----
-const CELL=56,GX=150,GY=50,WH=80;
+const CELL=56,GX=170,GY=150,WH=80;
 const gh=()=>{const n=S.plots.length,c=Math.ceil(Math.sqrt(n));return{c,w:c*CELL+24,d:Math.ceil(n/c)*CELL+24}};
 const potXY=i=>{const c=gh().c;return[GX+12+CELL*(i%c)+CELL/2,GY+12+CELL*(i/c|0)+CELL-6]};
 const wall=(x1,y1,x2,y2,h,cls='wall')=>`<div class="${cls}" style="left:${x1}px;top:${y1}px;width:${Math.hypot(x2-x1,y2-y1)}px;height:${h}px;transform:rotateZ(${Math.atan2(y2-y1,x2-x1)}rad) rotateX(90deg)"></div>`;
@@ -252,8 +252,8 @@ function renderWorld(){
   const {w,d}=gh(),X2=GX+w,Y2=GY+d;
   $('world').innerHTML=
     '<div class="yard"></div><div class="road"></div>'+
-    wall(110,20,110,400,26,'wall fence')+
-    bb('',45,150,'🏡','big')+bb('nev',70,300,'🧔')+bb('fx',75,250,'')+
+    wall(110,20,110,740,26,'wall fence')+
+    bb('',45,300,'🏡','big')+bb('nev',70,440,'🧔')+bb('fx',75,390,'')+bb('',200,650,'🌳','big')+bb('',360,710,'🌻')+bb('',420,640,'🌳','big')+bb('',60,690,'🌷')+
     `<div class="floor" style="left:${GX}px;top:${GY}px;width:${w}px;height:${d}px"></div>`+
     S.plots.map((p,i)=>{const[x,y]=potXY(i);return bb('',x,y,p?`<span>${SEEDS[p.s].e}</span><i></i>`:`<span>＋</span><i></i>`,'plant'+(p?'':' empty')).replace('<div ',`<div data-act="${p?'harvest':'plant'}" data-i="${i}" `)}).join('')+
     // back and left walls first, then front/right; the browser depth-sorts, order just helps old engines
@@ -262,7 +262,7 @@ function renderWorld(){
     (U().auto?bb('',X2+26,Y2-10,'🤖'):'')+
     (U().fert?bb('',X2+26,GY+30,'💩'.repeat(Math.min(U().fert,3))):'')+
     bb('wchar',GX+w/2,Y2+50,S.char===null?'':CHARS[S.char].e)+
-    bb('wtruck',600,340,'🛻');
+    bb('wtruck',560,620,'🛻');
   wplants=[...$('world').querySelectorAll('.plant')];
 }
 function updateWorld(){
@@ -281,7 +281,7 @@ function walkTo(i){const[x,y]=potXY(i),c=$('wchar');c.style.left=x+18+'px';c.sty
 // spin the garden by dragging sideways; vertical drags still scroll the page
 let rz=-20,drag=null,dragged=false;
 const scene=$('scene'),world=$('world');
-const fit=()=>world.style.setProperty('--s',Math.min(.85,scene.clientWidth/820).toFixed(3));
+const fit=()=>world.style.setProperty('--s',Math.min(1,scene.clientWidth/800).toFixed(3));
 scene.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=e.clientX;dragged=false});
 addEventListener('pointermove',e=>{if(drag===null)return;const dx=e.clientX-drag;if(Math.abs(dx)>4)dragged=true;if(dragged){rz+=dx*.4;drag=e.clientX;scene.style.setProperty('--rz',rz+'deg')}});
 addEventListener('pointerup',()=>drag=null);
@@ -342,6 +342,10 @@ function update(){
 }
 function renderAll(){renderChars();renderSeeds();renderGrid();renderUps();update()}
 
+// two-tap confirm: native confirm() popups are silently blocked in some browsers/installed apps
+let armed=null;
+function disarm(){if(armed){armed.textContent=armed.dataset.label;clearTimeout(armed.t);armed=null}}
+function sure(b,msg){if(armed===b){disarm();return true}disarm();armed=b;b.dataset.label=b.textContent;b.textContent=msg;b.t=setTimeout(disarm,3000);return false}
 const ACT={
   click(){S.sun+=clickPow()},
   char(i){if(S.char===null){S.char=i;renderChars();renderWorld()}},
@@ -350,16 +354,16 @@ const ACT={
   plant(i){const s=SEEDS[S.sel];if(!S.plots[i]&&S.sun>=s.c){S.sun-=s.c;S.plots[i]={s:S.sel,l:1,g:0};renderGrid();walkTo(i)}},
   harvest(i){if(harvest(i))walkTo(i)},
   lvl(i){const p=S.plots[i],c=lvlCost(p);if(S.sun>=c){S.sun-=c;p.l++}},
-  dig(i){if(confirm(`Dig up these ${SEEDS[S.plots[i].s].n}? Their levels are lost.`)){S.plots[i]=null;renderGrid()}},
+  dig(i,_,b){if(sure(b,'Dig?')){S.plots[i]=null;renderGrid()}},
   buy(_,k){const L=U()[k],c=upCost(k,L);if(S.money>=c&&!(L>=UPS[k].max)){S.money-=c;U()[k]++;if(k==='size')S.plots.push(null);renderGrid()}},
   send(){depart()},
   move(i){argue(i)},
-  reset(){if(confirm('Start a new game? All progress is lost.')){S=fresh();endEvent('');$('event').hidden=true;save();renderAll()}},
+  reset(_,__,b){if(sure(b,'Tap again to wipe!')){S=fresh();endEvent('');$('event').hidden=true;save();renderAll()}},
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
   if(!b||(dragged&&b.closest('#world')))return; // a spin-drag shouldn't also harvest
-  ACT[b.dataset.act](+b.dataset.i,b.dataset.k);
+  ACT[b.dataset.act](+b.dataset.i,b.dataset.k,b);
   update();
 });
 
