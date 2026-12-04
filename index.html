@@ -20,6 +20,12 @@ h1{font-size:19px;margin:0}
 .stats{display:flex;gap:16px;font-size:17px}
 .stats small{opacity:.8}
 main{max-width:760px;margin:0 auto;padding:12px 16px 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:1000px){
+  main{max-width:1500px;grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr);align-items:start}
+  #garden{grid-column:1;grid-row:1 / span 5;position:sticky;top:60px}
+  main>section:not(#garden){grid-column:2}
+  #scene{width:min(100%,calc(100vh - 80px))!important}
+}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 h2{font-size:15px;margin:0 0 8px;color:var(--green)}
 h2 small{color:var(--mute);font-weight:normal}
@@ -56,7 +62,7 @@ h2 small{color:var(--mute);font-weight:normal}
 
 /* ---- 3D garden: plain CSS 3D transforms, no WebGL, cheap on old machines ---- */
 #garden{padding:0;overflow:hidden}
-#scene{position:relative;width:min(100%,80vh);aspect-ratio:1;margin:0 auto;perspective:1400px;overflow:hidden;background:linear-gradient(#a9dcff,#e4f5ff 60%);touch-action:pan-y;cursor:grab;user-select:none}
+#scene{position:relative;width:min(100%,80vh);aspect-ratio:1;margin:0 auto;perspective:1400px;overflow:hidden;overflow:clip;background:linear-gradient(#a9dcff,#e4f5ff 60%);touch-action:pan-y;cursor:grab;user-select:none}
 #world{position:absolute;left:52%;top:50%;width:600px;height:760px;transform-style:preserve-3d;
   transform:translate(-50%,-50%) scale(var(--s,1)) rotateX(52deg) rotateZ(var(--rz,-20deg));
   background:radial-gradient(#8fd16a,#6cb64c);border-radius:24px}
@@ -74,14 +80,15 @@ h2 small{color:var(--mute);font-weight:normal}
 #world .plant i{position:relative;display:block;width:22px;height:12px;margin:-2px auto 0;background:#a0522d;border-radius:0 0 6px 6px}
 .plant.ripe span{filter:drop-shadow(0 0 5px #ffe14d)}
 .plant.empty span{opacity:.35;font-size:18px}
-#wchar{transition:left .4s,top .4s;font-size:40px}
+#wchar{transition:left .5s,top .5s;font-size:40px}
+#world #wchar b{position:relative;display:block;font-weight:normal}
 #wtruck{font-size:44px;transition:top 1.2s ease-in,opacity 1.2s}
 #world.away #wtruck{top:-60px!important;opacity:0}
 #nev{font-size:40px}
 #world .mad::after{content:'💢';position:absolute;top:-18px;right:-14px;font-size:22px}
-#fx{font-size:34px;opacity:0}
-#fx.pop{animation:pop 1.4s ease-out}
-@keyframes pop{0%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-50px}}
+#world #fx{left:50%;bottom:100%;translate:-50% 0;font-size:30px;opacity:0;pointer-events:none}
+#world #fx.pop{animation:pop .8s ease-out}
+@keyframes pop{0%{opacity:1;transform:translateY(0) scale(1.3)}100%{opacity:0;transform:translateY(-40px) scale(1)}}
 #sunbtn{position:absolute;left:12px;top:12px;z-index:2;font-size:46px;line-height:1;width:84px;height:84px;border-radius:50%;background:radial-gradient(#fff6c4,var(--sun));border:0;box-shadow:0 0 0 6px #fff3b0aa}
 #clickinfo{position:absolute;left:8px;top:104px;z-index:2;margin:0;font-size:12px;background:#fffd;border-radius:8px;padding:2px 6px}
 #hint{position:absolute;right:8px;bottom:6px;z-index:2;font-size:11px;color:#fff;text-shadow:0 1px 2px #0008}
@@ -94,7 +101,8 @@ h2 small{color:var(--mute);font-weight:normal}
 #scene::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 50px 14px #f00c;opacity:0}
 #scene.fight::after{animation:glow .5s infinite alternate}
 @keyframes glow{from{opacity:.35}to{opacity:1}}
-#scene.fight .mad{animation:shake .25s infinite;filter:sepia(1) saturate(5) hue-rotate(-35deg)}
+#scene.fight .mad{animation:shake .25s infinite}
+#scene.fight #nev,#scene.fight #wchar b{filter:sepia(1) saturate(5) hue-rotate(-35deg)}
 @keyframes shake{0%,100%{margin-left:-4px}50%{margin-left:4px}}
 #scene.fight #evbtns button{font-size:16px;padding:14px 4px}
 </style>
@@ -226,11 +234,13 @@ function startFight(){
   const g=$('gaugebar');$('gauge').hidden=false;g.style.transition='none';g.style.transform='scaleX(1)';void g.offsetWidth;
   g.style.transition=`transform ${FIGHT}s linear`;g.style.transform='scaleX(0)';
   $('scene').classList.add('fight');
+  toFence();
 }
 function endEvent(msg){
   ev.left=ev.fight=0;ev.next=60+Math.random()*90;
   $('evtext').textContent=msg;$('evbtns').innerHTML='';$('gauge').hidden=true;
   $('scene').classList.remove('fight');
+  goHome();
   setTimeout(()=>{if(!ev.left&&!ev.fight)$('event').hidden=true},3500);
 }
 function argue(i){
@@ -253,7 +263,7 @@ function renderWorld(){
   $('world').innerHTML=
     '<div class="yard"></div><div class="road"></div>'+
     wall(110,20,110,740,26,'wall fence')+
-    bb('',45,300,'🏡','big')+bb('nev',70,440,'🧔')+bb('fx',75,390,'')+bb('',200,650,'🌳','big')+bb('',360,710,'🌻')+bb('',420,640,'🌳','big')+bb('',60,690,'🌷')+
+    bb('',45,300,'🏡','big')+bb('nev',70,440,'🧔')+bb('',200,650,'🌳','big')+bb('',360,710,'🌻')+bb('',420,640,'🌳','big')+bb('',60,690,'🌷')+
     `<div class="floor" style="left:${GX}px;top:${GY}px;width:${w}px;height:${d}px"></div>`+
     S.plots.map((p,i)=>{const[x,y]=potXY(i);return bb('',x,y,p?`<span>${SEEDS[p.s].e}</span><i></i>`:`<span>＋</span><i></i>`,'plant'+(p?'':' empty')).replace('<div ',`<div data-act="${p?'harvest':'plant'}" data-i="${i}" `)}).join('')+
     // back and left walls first, then front/right; the browser depth-sorts, order just helps old engines
@@ -261,9 +271,10 @@ function renderWorld(){
     `<div class="roof${U().shade?' shade':''}" style="left:${GX}px;top:${GY}px;width:${w}px;height:${d}px;transform:translateZ(${WH}px)"></div>`+
     (U().auto?bb('',X2+26,Y2-10,'🤖'):'')+
     (U().fert?bb('',X2+26,GY+30,'💩'.repeat(Math.min(U().fert,3))):'')+
-    bb('wchar',GX+w/2,Y2+50,S.char===null?'':CHARS[S.char].e)+
+    bb('wchar',GX+w/2,Y2+50,S.char===null?'':`<b>${CHARS[S.char].e}</b><span id="fx"></span>`)+
     bb('wtruck',560,620,'🛻');
   wplants=[...$('world').querySelectorAll('.plant')];
+  if(ev.fight)toFence();
 }
 function updateWorld(){
   S.plots.forEach((p,i)=>{
@@ -276,7 +287,10 @@ function updateWorld(){
   $('nev').classList.toggle('mad',ev.left>0||ev.fight>0);
   $('wchar').classList.toggle('mad',ev.fight>0);
 }
-function walkTo(i){const[x,y]=potXY(i),c=$('wchar');c.style.left=x+18+'px';c.style.top=y+14+'px'}
+function walk(x,y){const c=$('wchar');if(c){c.style.left=x+'px';c.style.top=y+'px'}}
+function walkTo(i){if(ev.fight)return;const[x,y]=potXY(i);walk(x+18,y+14)}
+const toFence=()=>walk(140,450); // face Nev across the fence
+function goHome(){const{w,d}=gh();walk(GX+w/2,GY+d+50)}
 
 // spin the garden by dragging sideways; vertical drags still scroll the page
 let rz=-20,drag=null,dragged=false;
