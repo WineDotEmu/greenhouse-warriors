@@ -375,7 +375,7 @@ function disarm(){if(armed){armed.textContent=armed.dataset.label;clearTimeout(a
 function sure(b,msg){if(armed===b){disarm();return true}disarm();armed=b;b.dataset.label=b.textContent;b.textContent=msg;b.t=setTimeout(disarm,3000);return false}
 const ACT={
   click(){S.sun+=clickPow()},
-  char(i){if(S.char===null){S.char=i;pickRival();renderChars();renderWorld()}},
+  char(i){if(S.char===null){S.char=i;pickRival();ev.next=5+Math.random()*5;renderChars();renderWorld()}}, // first fight within 10 s of a new game
   fight(){startFight()},
   seed(i){S.sel=i;renderSeeds();renderGrid()},
   plant(i){const s=SEEDS[S.sel];if(!S.plots[i]&&S.sun>=s.c){S.sun-=s.c;S.plots[i]={s:S.sel,l:1,g:0};renderGrid();walkTo(i)}},
