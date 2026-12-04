@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2f7d32">
-<meta name="description" content="A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck, and wage war on Nev next door.">
+<meta name="description" content="A tiny greenhouse idle game: catch sunlight, grow crops, fill the truck, and wage war on the rival next door.">
 <title>Greenhouse Warriors</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -81,7 +81,7 @@ h2 small{color:var(--mute);font-weight:normal}
 .plant.ripe span{filter:drop-shadow(0 0 5px #ffe14d)}
 .plant.empty span{opacity:.35;font-size:18px}
 #wchar{transition:left .5s,top .5s;font-size:40px}
-#world #wchar b{position:relative;display:block;font-weight:normal}
+#world #wchar b,#world #nev b{position:relative;display:block;font-weight:normal}
 #wtruck{font-size:44px;transition:top 1.2s ease-in,opacity 1.2s}
 #world.away #wtruck{top:-60px!important;opacity:0}
 #nev{font-size:40px}
@@ -105,6 +105,12 @@ h2 small{color:var(--mute);font-weight:normal}
 #scene.fight #nev,#scene.fight #wchar b{filter:sepia(1) saturate(5) hue-rotate(-35deg)}
 @keyframes shake{0%,100%{margin-left:-4px}50%{margin-left:4px}}
 #scene.fight #evbtns button{font-size:16px;padding:14px 4px}
+/* a pending/active fight locks everything except the fight card */
+body.locked header,body.locked main>section:not(#garden),body.locked #sunbtn,body.locked #clickinfo{opacity:.35;filter:grayscale(1);pointer-events:none}
+body.locked #world{pointer-events:none}
+body.locked #event{border-width:3px;border-color:#e53935;font-size:15px}
+#fightbtn{font-size:20px!important;font-weight:bold;padding:14px!important;background:#e53935;color:#fff;border:0;animation:throb .6s infinite alternate}
+@keyframes throb{to{transform:scale(1.05)}}
 </style>
 </head>
 <body>
@@ -145,11 +151,11 @@ const SEEDS=[
 ];
 const BEANS=1;
 const CHARS=[
-  {e:'🪴',n:'Mr Plant',d:'1 free ☀️ every 5 s'},
-  {e:'👷',n:'Steve',d:'Greenhouse building 25% cheaper'},
-  {e:'🧑‍🔧',n:'Andrew',d:'Automation 40% cheaper, auto-taps ×2'},
-  {e:'🧑‍💼',n:'Glenn',d:'Crops sell for +30%'},
-  {e:'🤠',n:'Jack',d:'Talk smack hits ×2 in fights · 🫘 beans yield ×2'},
+  {e:'🪴',n:'Mr Plant',d:'1 free ☀️ every 5 s',g:'Mr Plant says your fertilizer stinks, "and I\'m a plant".'},
+  {e:'👷',n:'Steve',d:'Greenhouse building 25% cheaper',g:'Steve reckons your greenhouse is 2 cm over his side of the fence.'},
+  {e:'🧑‍🔧',n:'Andrew',d:'Automation 40% cheaper, auto-taps ×2',g:'Andrew\'s robot mower "accidentally" ate your seedlings.'},
+  {e:'🧑‍💼',n:'Glenn',d:'Crops sell for +30%',g:'Glenn is undercutting your crop prices at the shop.'},
+  {e:'🤠',n:'Jack',d:'Talk smack hits ×2 in fights · 🫘 beans yield ×2',g:'Jack chucked his empty bean cans over the fence. Again.'},
 ];
 const MR_PLANT=0,STEVE=1,ANDREW=2,GLENN=3,JACK=4;
 const UPS={
@@ -167,7 +173,8 @@ const MOVES=[
   {e:'✊',n:'Angry fist wave',k:'fist',hit:()=>Math.random()<.5?0:2},
 ];
 const FIGHT=10;
-const GRIPES=['Nev says your greenhouse glare is cooking his cat.','Nev reckons your tomatoes are "showing off".','Nev is mowing his lawn at 6am. Again.','Nev threw his hedge clippings over the fence.','Nev says your truck is "too loud and too orange".'];
+// % = the rival's name
+const GRIPES=['% says your greenhouse glare is cooking their cat.','% reckons your tomatoes are "showing off".','% is mowing the lawn at 6am. Again.','% threw hedge clippings over the fence.','% says your truck is "too loud and too orange".'];
 const TRIP=6, KEY='leafittome', MAX_OFFLINE=8*3600;
 const SUF=['k','M','B','T','Qa','Qi','Sx'];
 const fmt=n=>{if(n<1e3)return ''+Math.floor(n);const i=Math.min(Math.floor(Math.log10(n)/3),SUF.length),v=n/1e3**i;return +v.toFixed(v<10?2:v<100?1:0)+SUF[i-1]};
@@ -189,7 +196,10 @@ const $=id=>document.getElementById(id);
 const U=()=>S.up;
 const clickPow=()=>1+U().cover;
 const sunRate=()=>sunPassive(U().cover)+autoTaps(U().auto)*clickPow()+(S.char===MR_PLANT?.2:0);
-const ev={next:30+Math.random()*60,left:0,fight:0,won:0};
+// left = a fight is waiting to be started (no timeout: you have to fight), rival = CHARS index next door
+const ev={next:30+Math.random()*60,left:0,fight:0,won:0,rival:0};
+function pickRival(){const o=CHARS.map((_,i)=>i).filter(i=>i!==S.char);ev.rival=o[Math.random()*o.length|0]}
+const rival=()=>CHARS[ev.rival].n;
 
 function harvest(i){
   const p=S.plots[i];
@@ -211,18 +221,18 @@ function tick(dt){
   if(S.away){S.away-=dt;if(S.away<=0){S.money+=S.cargo;S.cargo=S.load=S.away=0}}
   if(U().auto)S.plots.forEach((_,i)=>harvest(i));
   if(S.load>=cap(U().truck))depart();
-  if(ev.fight){if((ev.fight-=dt)<=0)endEvent(`🏳️ Nev retreats! You won +${fmt(ev.won)} ☀️`)}
-  else if(ev.left){if((ev.left-=dt)<=0)endEvent('Nev got bored and went inside. No bonus.')}
-  else if(S.char!==null&&(ev.next-=dt)<=0)startEvent();
+  if(ev.fight){if((ev.fight-=dt)<=0)endEvent(`🏳️ ${rival()} retreats! You won +${fmt(ev.won)} ☀️`)}
+  else if(!ev.left&&S.char!==null&&(ev.next-=dt)<=0)startEvent();
 }
 
 function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 // ---- neighbour event ----
 function startEvent(){
-  ev.left=25;
-  $('evtext').textContent='😤 '+GRIPES[Math.random()*GRIPES.length|0]+' Sort him out!';
-  $('evbtns').innerHTML='<button data-act="fight">⚔️ Fight Nev!</button>';
+  ev.left=1;pickRival();$('nev').firstChild.textContent=CHARS[ev.rival].e;
+  const g=[CHARS[ev.rival].g,...GRIPES.map(t=>t.replace('%',rival()))];
+  $('evtext').textContent=`😤 ${g[Math.random()*g.length|0]} Time to sort them out!`;
+  $('evbtns').innerHTML=`<button data-act="fight" id="fightbtn">⚔️ Fight ${rival()}!</button>`;
   $('event').hidden=false;
 }
 function startFight(){
@@ -263,7 +273,7 @@ function renderWorld(){
   $('world').innerHTML=
     '<div class="yard"></div><div class="road"></div>'+
     wall(110,20,110,740,26,'wall fence')+
-    bb('',45,300,'🏡','big')+bb('nev',70,440,'🧔')+bb('',200,650,'🌳','big')+bb('',360,710,'🌻')+bb('',420,640,'🌳','big')+bb('',60,690,'🌷')+
+    bb('',45,300,'🏡','big')+bb('nev',70,440,`<b>${CHARS[ev.rival].e}</b>`)+bb('',200,650,'🌳','big')+bb('',360,710,'🌻')+bb('',420,640,'🌳','big')+bb('',60,690,'🌷')+
     `<div class="floor" style="left:${GX}px;top:${GY}px;width:${w}px;height:${d}px"></div>`+
     S.plots.map((p,i)=>{const[x,y]=potXY(i);return bb('',x,y,p?`<span>${SEEDS[p.s].e}</span><i></i>`:`<span>＋</span><i></i>`,'plant'+(p?'':' empty')).replace('<div ',`<div data-act="${p?'harvest':'plant'}" data-i="${i}" `)}).join('')+
     // back and left walls first, then front/right; the browser depth-sorts, order just helps old engines
@@ -289,7 +299,7 @@ function updateWorld(){
 }
 function walk(x,y){const c=$('wchar');if(c){c.style.left=x+'px';c.style.top=y+'px'}}
 function walkTo(i){if(ev.fight)return;const[x,y]=potXY(i);walk(x+18,y+14)}
-const toFence=()=>walk(140,450); // face Nev across the fence
+const toFence=()=>walk(140,450); // face the rival across the fence
 function goHome(){const{w,d}=gh();walk(GX+w/2,GY+d+50)}
 
 // spin the garden by dragging sideways; vertical drags still scroll the page
@@ -353,6 +363,7 @@ function update(){
     b.classList.toggle('poor',S.money<c);
   }
   updateWorld();
+  document.body.classList.toggle('locked',!!(ev.left||ev.fight));
 }
 function renderAll(){renderChars();renderSeeds();renderGrid();renderUps();update()}
 
@@ -362,7 +373,7 @@ function disarm(){if(armed){armed.textContent=armed.dataset.label;clearTimeout(a
 function sure(b,msg){if(armed===b){disarm();return true}disarm();armed=b;b.dataset.label=b.textContent;b.textContent=msg;b.t=setTimeout(disarm,3000);return false}
 const ACT={
   click(){S.sun+=clickPow()},
-  char(i){if(S.char===null){S.char=i;renderChars();renderWorld()}},
+  char(i){if(S.char===null){S.char=i;pickRival();renderChars();renderWorld()}},
   fight(){startFight()},
   seed(i){S.sel=i;renderSeeds();renderGrid()},
   plant(i){const s=SEEDS[S.sel];if(!S.plots[i]&&S.sun>=s.c){S.sun-=s.c;S.plots[i]={s:S.sel,l:1,g:0};renderGrid();walkTo(i)}},
@@ -377,6 +388,7 @@ const ACT={
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
   if(!b||(dragged&&b.closest('#world')))return; // a spin-drag shouldn't also harvest
+  if((ev.left||ev.fight)&&!b.closest('#event'))return; // fight first (also blocks keyboard)
   ACT[b.dataset.act](+b.dataset.i,b.dataset.k,b);
   update();
 });
@@ -386,6 +398,7 @@ console.assert(fmt(999)==='999'&&fmt(1500)==='1.5k'&&fmt(123456)==='123k'&&fmt(2
 console.assert(upCost('size',0)===15&&cap(0)===10&&grow(4)===2,'economy');
 console.assert(crates({s:BEANS,l:2})===(S.char===JACK?12:6),'crates');
 
+pickRival();
 tick(Math.min(Math.max(0,(Date.now()-S.last)/1000),MAX_OFFLINE));
 fit();renderAll();
 let last=performance.now(),n=0;
