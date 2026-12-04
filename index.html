@@ -231,7 +231,7 @@ function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S)
 
 // ---- neighbour event ----
 function startEvent(){
-  ev.left=1;pickRival();$('nev').firstChild.textContent=CHARS[ev.rival].e;
+  ev.left=1;pickRival();const nv=$('nev');if(nv)nv.firstChild.textContent=CHARS[ev.rival].e;
   const g=[CHARS[ev.rival].g,...GRIPES.map(t=>t.replace('%',rival()))];
   $('evtext').textContent=`😤 ${g[Math.random()*g.length|0]} Time to sort them out!`;
   $('evbtns').innerHTML=`<button data-act="fight" id="fightbtn">⚔️ Fight ${rival()}!</button>`;
@@ -401,8 +401,9 @@ console.assert(upCost('size',0)===15&&cap(0)===10&&grow(4)===2,'economy');
 console.assert(crates({s:BEANS,l:2})===(S.char===JACK?12:6),'crates');
 
 pickRival();
-tick(Math.min(Math.max(0,(Date.now()-S.last)/1000),MAX_OFFLINE));
 fit();renderAll();
+tick(Math.min(Math.max(0,(Date.now()-S.last)/1000),MAX_OFFLINE)); // catch up on time away, after the scene exists
+update();
 let last=performance.now(),n=0;
 setInterval(()=>{
   const now=performance.now();
